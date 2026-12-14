@@ -1,0 +1,13 @@
+# Dependencias directas del backend. No instalar desde aquí:
+# requirements.txt es el lockfile con hashes que se genera a partir de este archivo
+# (ver PLAN.md, "Seguridad de dependencias").
+Django==6.1.4
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+django-environ==0.14.0
+psycopg[binary]==3.3.10
+gunicorn==27.0.1
+# Paso 3: recibos PDF y validación de la imagen de la firma.
+weasyprint==70.0
+Pillow==13.0.0

@@ -1,0 +1,115 @@
+{% load formato %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recibo de Caja Menor {{ pago.recibo_numero|stringformat:"05d" }}</title>
+<style>
+  @page { size: 216mm 140mm; margin: 9mm 11mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8.6pt; color: #1d2433; margin: 0; }
+  .cabecera { display: flex; justify-content: space-between; align-items: flex-start;
+              border-bottom: 2px solid #1d2433; padding-bottom: 3mm; }
+  .edificio { display: flex; gap: 3mm; align-items: center; }
+  .edificio img { height: 13mm; }
+  .edificio h1 { font-size: 12.5pt; margin: 0; letter-spacing: .2pt; }
+  .edificio p { margin: .6mm 0 0; color: #5b6478; }
+  .titulo { text-align: right; }
+  .titulo .tipo { font-size: 7.4pt; letter-spacing: 1.4pt; text-transform: uppercase; color: #5b6478; }
+  .titulo .numero { font-size: 15pt; font-weight: bold; margin-top: .5mm; }
+  .titulo .fecha { margin-top: .8mm; }
+  .anulado { position: absolute; top: 48mm; left: 0; right: 0; text-align: center;
+             font-size: 54pt; font-weight: bold; color: rgba(190, 30, 45, .17);
+             transform: rotate(-14deg); letter-spacing: 6pt; }
+  .datos { display: grid; grid-template-columns: 26mm 1fr 18mm 22mm; margin-top: 3.5mm;
+           border: 1px solid #c9cedb; border-radius: 1.6mm; }
+  .datos div { padding: 1.7mm 2.4mm; border-bottom: 1px solid #e3e6ee; }
+  .datos .etq { color: #5b6478; background: #f4f5f9; }
+  .datos .ultima { border-bottom: 0; }
+  .suma { font-weight: bold; font-size: 10.5pt; }
+  .letras { font-size: 7.6pt; letter-spacing: .2pt; }
+  table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+  th { text-align: left; font-size: 7.2pt; text-transform: uppercase; letter-spacing: .8pt;
+       color: #5b6478; border-bottom: 1px solid #c9cedb; padding: 1.2mm 2.4mm; }
+  td { padding: 1.3mm 2.4mm; border-bottom: 1px solid #eceef4; }
+  .valor { text-align: right; white-space: nowrap; }
+  tfoot td { font-weight: bold; border-bottom: 0; border-top: 1.5px solid #1d2433; }
+  .firmas { display: flex; gap: 10mm; margin-top: 4mm; }
+  .firma { flex: 1; text-align: center; }
+  .firma .trazo { height: 15mm; display: flex; align-items: flex-end; justify-content: center; }
+  .firma .trazo img { max-height: 15mm; max-width: 60mm; }
+  .firma .linea { border-top: 1px solid #1d2433; margin-top: 1mm; padding-top: 1mm; }
+  .firma .rol { color: #5b6478; font-size: 7.2pt; }
+  .pie { margin-top: 3mm; font-size: 6.6pt; color: #5b6478; line-height: 1.45; }
+</style>
+</head>
+<body>
+  {% if pago.anulado %}<div class="anulado">ANULADO</div>{% endif %}
+
+  <header class="cabecera">
+    <div class="edificio">
+      {% if logo %}<img src="{{ logo }}" alt="">{% endif %}
+      <div>
+        <h1>Edificio {{ edificio.nombre }}</h1>
+        {% if edificio.nit %}<p>NIT {{ edificio.nit }}</p>{% endif %}
+        {% if edificio.direccion or edificio.ciudad %}<p>{{ edificio.direccion }}{% if edificio.direccion and edificio.ciudad %} · {% endif %}{{ edificio.ciudad }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="titulo">
+      <div class="tipo">Recibo de caja menor</div>
+      <div class="numero">N.º {{ pago.recibo_numero|stringformat:"05d" }}</div>
+      <div class="fecha">{{ pago.fecha|date:"j \d\e F \d\e Y" }}</div>
+    </div>
+  </header>
+
+  <section class="datos">
+    <div class="etq">Recibido de</div>
+    <div>{% if firma %}{{ firma.nombre }}{% elif pago.unidad.propietario %}{{ pago.unidad.propietario }}{% else %}Propietario{% endif %}</div>
+    <div class="etq">Unidad</div>
+    <div>Apto {{ pago.unidad.numero }}</div>
+
+    <div class="etq">La suma de</div>
+    <div class="suma">{{ pago.valor|pesos }}</div>
+    <div class="etq">Medio</div>
+    <div>{{ pago.get_medio_display }}</div>
+
+    <div class="etq ultima">En letras</div>
+    <div class="letras ultima">{{ valor_en_letras }}</div>
+    <div class="etq ultima">Ref.</div>
+    <div class="ultima">{{ pago.referencia|default:"—" }}</div>
+  </section>
+
+  <table>
+    <thead><tr><th>Concepto</th><th class="valor">Valor</th></tr></thead>
+    <tbody>
+      {% for aplicacion in aplicaciones %}
+      <tr><td>{{ aplicacion.cargo.concepto }}</td><td class="valor">{{ aplicacion.valor|pesos }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total recibido</td><td class="valor">{{ pago.valor|pesos }}</td></tr></tfoot>
+  </table>
+
+  <section class="firmas">
+    <div class="firma">
+      <div class="trazo">{% if firma_imagen %}<img src="{{ firma_imagen }}" alt="Firma">{% endif %}</div>
+      <div class="linea">{% if firma %}{{ firma.nombre }} · C.C. {{ firma.cedula }}{% else %}&nbsp;{% endif %}</div>
+      <div class="rol">Entregó</div>
+    </div>
+    <div class="firma">
+      <div class="trazo"></div>
+      <div class="linea">{{ pago.registrado_por.get_full_name|default:pago.registrado_por.username }}</div>
+      <div class="rol">Recibió por la administración</div>
+    </div>
+  </section>
+
+  <footer class="pie">
+    {% if firma %}
+      Firmado electrónicamente el {{ firma.firmado_en|date:"j/m/Y H:i:s" }} (hora del servidor) desde {{ firma.ip }}.
+      El firmante aceptó la política de tratamiento de datos v{{ firma.politica.version }} (Ley 1581 de 2012).<br>
+    {% elif pago.historico %}
+      Registro histórico cargado por la administración (pago anterior al uso del sistema).<br>
+    {% endif %}
+    {% if pago.observaciones %}Observaciones: {{ pago.observaciones }}<br>{% endif %}
+    Generado el {{ generado_en|date:"j/m/Y H:i" }}. Su huella SHA-256 queda registrada para verificar que el documento no ha sido alterado.
+  </footer>
+</body>
+</html>
